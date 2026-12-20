@@ -1,0 +1,11 @@
+#
+# Pause before each cleanup job, so the sstable replaced by the previous job is deleted before the next job writes
+#
+RULE pause before cleanup job
+CLASS org.apache.cassandra.db.compaction.CompactionManager
+METHOD doCleanupOne
+AT ENTRY
+IF TRUE
+DO
+   Thread.sleep(500L)
+ENDRULE

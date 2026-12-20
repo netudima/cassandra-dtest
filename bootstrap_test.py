@@ -938,7 +938,7 @@ class BootstrapTester(Tester):
         cluster = self.cluster
         cluster.set_environment_variable('CASSANDRA_TOKEN_PREGENERATION_DISABLED', 'True')
         cluster.set_configuration_options(values={'concurrent_compactors': 4})
-        cluster.populate(1)
+        cluster.populate(1, install_byteman=True)
         cluster.start()
         node1, = cluster.nodelist()
         for x in range(0, 5):
@@ -946,6 +946,9 @@ class BootstrapTester(Tester):
             node1.flush()
         node2 = new_node(cluster)
         node2.start(wait_for_binary_proto=True)
+        # an sstable replaced by cleanup is deleted asynchronously, so without a pause it can
+        # briefly coexist with the output of the next job
+        node1.byteman_submit([mk_bman_path('cleanup_job_pause.btm')])
         event = threading.Event()
         failed = threading.Event()
         jobs = 1
